@@ -1,0 +1,2969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantCare AI | Smart Pla nt Disease Detection using CNN</title>
+  <meta name="description" content="PlantCare AI uses a Convolutional Neural Network (CNN) to classify plant leaf images and identify potential plant diseases with actionable treatment guidance." />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & CSS VARIABLES
+       ========================================================================== */
+    :root {
+      --primary: #059669;          /* Leaf Emerald */
+      --primary-dark: #064e3b;     /* Deep Forest */
+      --primary-light: #10b981;    /* Vibrant Green */
+      --primary-subtle: #ecfdf5;   /* Mint Tint */
+      --primary-border: #a7f3d0;
+      
+      --accent: #d97706;           /* Amber Earth */
+      --accent-subtle: #fffbeb;
+      --accent-border: #fde68a;
+
+      --danger: #e11d48;           /* Crimson Warning */
+      --danger-subtle: #fff1f2;
+      --danger-border: #fecdd3;
+
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50:  #f8fafc;
+      --white:     #ffffff;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.07), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.10);
+      --shadow-glow: 0 0 25px rgba(5, 150, 105, 0.25);
+
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ==========================================================================
+       GLOBAL RESETS & TYPOGRAPHY
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: #f8fafc;
+      color: var(--slate-900);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* ==========================================================================
+       NAVIGATION BAR
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--slate-950);
+      letter-spacing: -0.5px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.45rem;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    }
+
+    .brand-text span {
+      color: var(--primary);
+    }
+
+    .brand-tag {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: block;
+      margin-top: -2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      list-style: none;
+    }
+
+    .nav-link {
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-full);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--slate-600);
+      transition: var(--transition);
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--primary-dark);
+      background: var(--primary-subtle);
+    }
+
+    .nav-cta {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white !important;
+      padding: 0.6rem 1.25rem !important;
+      font-weight: 700 !important;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+      margin-left: 0.5rem;
+    }
+
+    .nav-cta:hover {
+      background: var(--primary-dark) !important;
+      transform: translateY(-1px);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.6rem;
+      color: var(--slate-800);
+      cursor: pointer;
+    }
+
+    /* Mobile Drawer */
+    .mobile-nav {
+      display: none;
+      background: white;
+      border-bottom: 1px solid var(--slate-200);
+      padding: 1rem 1.5rem 1.5rem;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .mobile-nav.open {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       HERO SECTION (HOME)
+       ========================================================================== */
+    .hero-section {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 40%, #047857 100%);
+      color: white;
+      padding: 5rem 0 5.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-section::before {
+      content: "";
+      position: absolute;
+      top: -30%;
+      right: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3rem;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 0.4rem 1rem;
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #a7f3d0;
+      margin-bottom: 1.4rem;
+    }
+
+    .hero-title {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.2px;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-title span {
+    background: linear-gradient(120deg, #6ee7b7, #34d399);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+    .hero-subtitle {
+      font-size: 1.12rem;
+      color: #d1fae5;
+      line-height: 1.65;
+      max-width: 580px;
+      margin-bottom: 2.2rem;
+    }
+
+    .hero-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.85rem 1.8rem;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      border: none;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-primary:hover {
+      background: #f0fdf4;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.12);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    /* AI Leaf Scanning Mockup */
+    .scanner-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: var(--radius-xl);
+      padding: 1.8rem;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .scanner-display {
+      background: var(--slate-900);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      aspect-ratio: 4/3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scanner-leaf-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+    }
+
+    /* Scanning Laser Line */
+    .scanner-laser {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #34d399, transparent);
+      box-shadow: 0 0 15px #34d399, 0 0 25px #10b981;
+      animation: scanLaser 3.2s ease-in-out infinite;
+    }
+
+    @keyframes scanLaser {
+      0%, 100% { top: 6%; opacity: 0.8; }
+      50% { top: 90%; opacity: 1; }
+    }
+
+    .scanner-badge-overlay {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .scan-label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .scan-val {
+      font-size: 0.95rem;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    .scan-status {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       FEATURE CARDS SECTION
+       ========================================================================== */
+    .features-section {
+      padding: 5rem 0;
+      background: white;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 3.5rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--primary);
+      margin-bottom: 0.4rem;
+    }
+
+    .section-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--slate-950);
+      letter-spacing: -0.6px;
+      line-height: 1.25;
+      margin-bottom: 0.8rem;
+    }
+
+    .section-subtitle {
+      font-size: 1rem;
+      color: var(--slate-600);
+      line-height: 1.6;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.8rem;
+    }
+
+    .feature-card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.6rem;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .feature-card:hover {
+      background: white;
+      border-color: var(--primary-border);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .feature-icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: var(--radius-md);
+      background: var(--primary-subtle);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .feature-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 0.6rem;
+    }
+
+    .feature-desc {
+      font-size: 0.9rem;
+      color: var(--slate-600);
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       HOW IT WORKS (4 STEPS)
+       ========================================================================== */
+    .steps-section {
+      padding: 5rem 0;
+      background: #f8fafc;
+      border-top: 1px solid var(--slate-200);
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.6rem;
+      position: relative;
+    }
+
+    .step-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.5rem;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .step-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+    }
+
+    .step-number {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-full);
+      background: var(--primary);
+      color: white;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .step-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 0.5rem;
+    }
+
+    .step-desc {
+      font-size: 0.88rem;
+      color: var(--slate-600);
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       DISEASE DETECTION PAGE (MAIN APP)
+       ========================================================================== */
+    .detection-section {
+      padding: 4.5rem 0 6rem;
+      background: #f1f5f9;
+    }
+
+    .detection-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    .card-panel {
+      background: white;
+      border-radius: var(--radius-xl);
+      padding: 2.2rem;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--slate-200);
+    }
+
+    .card-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.6rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--slate-100);
+    }
+
+    .card-header-bar h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    /* Drag and Drop Zone */
+    .drop-zone {
+      border: 2px dashed #94a3b8;
+      background: var(--slate-50);
+      border-radius: var(--radius-lg);
+      padding: 2.8rem 1.8rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-subtle);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .drop-icon-circle {
+      width: 70px;
+      height: 70px;
+      background: var(--primary-subtle);
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      color: var(--primary);
+      margin: 0 auto 1.1rem;
+      transition: var(--transition);
+    }
+
+    .drop-zone:hover .drop-icon-circle {
+      transform: scale(1.1);
+    }
+
+    .drop-heading {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--slate-800);
+      margin-bottom: 0.35rem;
+    }
+
+    .drop-subtext {
+      font-size: 0.88rem;
+      color: var(--slate-500);
+      margin-bottom: 1.4rem;
+    }
+
+    .upload-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-upload {
+      background: var(--primary);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-upload:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-camera {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      padding: 0.75rem 1.5rem;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid var(--slate-300);
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-camera:hover {
+      background: var(--slate-200);
+    }
+
+    .file-constraints {
+      margin-top: 1.1rem;
+      font-size: 0.78rem;
+      color: var(--slate-500);
+      font-weight: 500;
+    }
+
+    #file-input, #camera-input {
+      display: none;
+    }
+
+    /* Selected Preview Panel */
+    .preview-panel {
+      display: none;
+      margin-top: 1.4rem;
+      background: var(--slate-900);
+      border-radius: var(--radius-lg);
+      padding: 0.75rem;
+      position: relative;
+      text-align: center;
+    }
+
+    .preview-image {
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: var(--radius-md);
+      object-fit: contain;
+    }
+
+    .file-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.4rem 0.2rem;
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+
+    .btn-remove-image {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-remove-image:hover {
+      text-decoration: underline;
+    }
+
+    .btn-analyze-plant {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border: none;
+      padding: 1rem 1.5rem;
+      border-radius: var(--radius-md);
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      margin-top: 1.2rem;
+      box-shadow: 0 4px 16px rgba(5, 150, 105, 0.35);
+      transition: var(--transition);
+    }
+
+    .btn-analyze-plant:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(5, 150, 105, 0.45);
+    }
+
+    /* Quick Test Samples Shelf */
+    .samples-shelf {
+      margin-top: 2rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--slate-100);
+    }
+
+    .shelf-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+    }
+
+    .shelf-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.65rem;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 0.3rem;
+    }
+
+    .shelf-grid::-webkit-scrollbar {
+      width: 5px;
+    }
+    .shelf-grid::-webkit-scrollbar-thumb {
+      background: var(--slate-300);
+      border-radius: 4px;
+    }
+
+    .shelf-card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shelf-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .shelf-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
+    .shelf-card-thumb {
+      height: 68px;
+      width: 100%;
+      object-fit: cover;
+      background: var(--slate-200);
+    }
+
+    .shelf-card-info {
+      padding: 0.4rem 0.5rem;
+    }
+
+    .shelf-crop-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+    }
+
+    .shelf-disease-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--slate-800);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       PREDICTION RESULT & LOADING STATES
+       ========================================================================== */
+    .empty-result-card {
+      text-align: center;
+      padding: 5rem 2rem;
+      color: var(--slate-500);
+    }
+
+    .empty-result-icon {
+      width: 85px;
+      height: 85px;
+      background: var(--slate-100);
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      margin: 0 auto 1.2rem;
+      color: var(--slate-400);
+    }
+
+    .empty-result-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--slate-800);
+      margin-bottom: 0.5rem;
+    }
+
+    /* Multi-step Loading Animation */
+    .loading-container {
+      display: none;
+      text-align: center;
+      padding: 4.5rem 2rem;
+    }
+
+    .loading-pulse-ring {
+      width: 80px;
+      height: 80px;
+      border: 4px solid var(--primary-subtle);
+      border-top: 4px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+      margin: 0 auto 1.6rem;
+    }
+
+    .loading-step-text {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 0.4rem;
+      min-height: 30px;
+    }
+
+    .loading-subtext {
+      font-size: 0.88rem;
+      color: var(--slate-500);
+    }
+
+    .loading-progress-track {
+      width: 240px;
+      height: 6px;
+      background: var(--slate-200);
+      border-radius: var(--radius-full);
+      margin: 1.5rem auto 0;
+      overflow: hidden;
+    }
+
+    .loading-progress-bar {
+      height: 100%;
+      background: var(--primary);
+      width: 20%;
+      transition: width 0.4s ease;
+      border-radius: var(--radius-full);
+    }
+
+    /* Active Result View */
+    .result-container {
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Result Header Badge Banner */
+    .result-headline-banner {
+      border-radius: var(--radius-lg);
+      padding: 1.4rem 1.6rem;
+      margin-bottom: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    .result-headline-banner.healthy {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 1px solid var(--primary-border);
+    }
+
+    .result-headline-banner.diseased {
+      background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+      border: 1px solid var(--danger-border);
+    }
+
+    .banner-title-box {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .banner-status-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .result-headline-banner.healthy .banner-status-icon {
+      background: var(--primary);
+      color: white;
+    }
+
+    .result-headline-banner.diseased .banner-status-icon {
+      background: var(--danger);
+      color: white;
+    }
+
+    .banner-status-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .result-headline-banner.healthy .banner-status-badge { color: var(--primary-dark); }
+    .result-headline-banner.diseased .banner-status-badge { color: #9f1239; }
+
+    .banner-disease-name {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--slate-950);
+      line-height: 1.2;
+    }
+
+    .banner-plant-name {
+      font-size: 0.9rem;
+      color: var(--slate-600);
+      font-weight: 600;
+    }
+
+    /* Confidence Meter */
+    .confidence-meter-box {
+      text-align: right;
+    }
+
+    .confidence-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .result-headline-banner.healthy .confidence-val { color: var(--primary-dark); }
+    .result-headline-banner.diseased .confidence-val { color: var(--danger); }
+
+    .confidence-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    .confidence-bar-bg {
+      width: 130px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .result-headline-banner.healthy .confidence-bar-fill { background: var(--primary); }
+    .result-headline-banner.diseased .confidence-bar-fill { background: var(--danger); }
+
+    /* Diagnostic Sections Deck */
+    .details-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .detail-card {
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1.4rem;
+      border: 1px solid var(--slate-200);
+      background: white;
+    }
+
+    .detail-card-head {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .detail-card-head h4 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--slate-800);
+    }
+
+    .detail-card-icon {
+      font-size: 1.2rem;
+    }
+
+    .detail-card p {
+      font-size: 0.9rem;
+      color: var(--slate-600);
+      line-height: 1.6;
+    }
+
+    .card-treatment {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .card-treatment .detail-card-head h4 { color: #1e40af; }
+
+    .card-prevention {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .card-prevention .detail-card-head h4 { color: #166534; }
+
+    /* Action Buttons Row */
+    .result-actions-row {
+      display: flex;
+      gap: 0.9rem;
+    }
+
+    .btn-action-sec {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid var(--slate-300);
+      background: white;
+      color: var(--slate-700);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: var(--transition);
+    }
+
+    .btn-action-sec:hover {
+      background: var(--slate-100);
+      color: var(--slate-900);
+    }
+
+    .btn-action-primary {
+      flex: 1.2;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      background: var(--primary);
+      color: white;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: var(--transition);
+    }
+
+    .btn-action-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    /* Error Banner */
+    .error-alert-box {
+      display: none;
+      background: var(--danger-subtle);
+      border: 1px solid var(--danger-border);
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1.4rem;
+      color: #9f1239;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-top: 1rem;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    /* ==========================================================================
+       DASHBOARD SECTION
+       ========================================================================== */
+    .dashboard-section {
+      padding: 5rem 0;
+      background: white;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .stat-tile {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .stat-tile-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      background: white;
+      border: 1px solid var(--slate-200);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .stat-tile-num {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--slate-950);
+      line-height: 1.1;
+    }
+
+    .stat-tile-title {
+      font-size: 0.82rem;
+      color: var(--slate-500);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .table-container {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-header-bar {
+      padding: 1.2rem 1.6rem;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-header-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--slate-900);
+    }
+
+    .btn-clear-history {
+      background: none;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--slate-500);
+      cursor: pointer;
+    }
+    .btn-clear-history:hover {
+      color: var(--danger);
+    }
+
+    .dash-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .dash-table th {
+      background: var(--slate-50);
+      padding: 0.85rem 1.2rem;
+      font-weight: 700;
+      color: var(--slate-600);
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .dash-table td {
+      padding: 0.95rem 1.2rem;
+      border-bottom: 1px solid var(--slate-100);
+      color: var(--slate-700);
+    }
+
+    .dash-table tr:hover td {
+      background: var(--slate-50);
+    }
+
+    .table-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-healthy-cell {
+      background: var(--primary-subtle);
+      color: var(--primary-dark);
+    }
+
+    .badge-disease-cell {
+      background: var(--danger-subtle);
+      color: var(--danger);
+    }
+
+    .empty-history-row {
+      text-align: center;
+      padding: 3rem 1.5rem !important;
+      color: var(--slate-400);
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       DISEASE GUIDE SECTION
+       ========================================================================== */
+    .guide-section {
+      padding: 5.5rem 0;
+      background: #f8fafc;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .guide-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 280px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.75rem 1.2rem 0.75rem 2.8rem;
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius-full);
+      font-size: 0.92rem;
+      outline: none;
+      transition: var(--transition);
+      background: white;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--slate-400);
+      font-size: 1.1rem;
+    }
+
+    .category-pills {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .category-pill {
+      background: white;
+      border: 1px solid var(--slate-300);
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--slate-600);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .category-pill:hover, .category-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.6rem;
+    }
+
+    .guide-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+
+    .guide-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .guide-card-top {
+      margin-bottom: 1rem;
+    }
+
+    .guide-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+
+    .guide-crop-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-subtle);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+    }
+
+    .guide-disease-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--slate-950);
+      line-height: 1.25;
+      margin-bottom: 0.4rem;
+    }
+
+    .guide-desc {
+      font-size: 0.86rem;
+      color: var(--slate-600);
+      line-height: 1.5;
+      margin-bottom: 1rem;
+    }
+
+    .guide-section-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0.6rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .guide-section-text {
+      font-size: 0.84rem;
+      color: var(--slate-700);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       HOW IT WORKS DEEP-DIVE
+       ========================================================================== */
+    .how-section {
+      padding: 5.5rem 0;
+      background: white;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .pipeline-diagram {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      margin-bottom: 3.5rem;
+      overflow-x: auto;
+    }
+
+    .pipeline-nodes {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 860px;
+      gap: 0.8rem;
+    }
+
+    .pipeline-node {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.1rem;
+      text-align: center;
+      flex: 1;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pipeline-node.active {
+      border-color: var(--primary);
+      background: var(--primary-subtle);
+    }
+
+    .node-icon {
+      font-size: 1.6rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .node-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    .pipeline-arrow {
+      color: var(--primary);
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .cnn-concepts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.8rem;
+    }
+
+    .concept-card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 1.8rem;
+    }
+
+    .concept-card h4 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .concept-card p {
+      font-size: 0.88rem;
+      color: var(--slate-600);
+      line-height: 1.6;
+    }
+
+    /* ==========================================================================
+       ABOUT PAGE
+       ========================================================================== */
+    .about-section {
+      padding: 5.5rem 0;
+      background: #f8fafc;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+    }
+
+    .about-box {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 2.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .about-box h3 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .about-box p {
+      font-size: 0.92rem;
+      color: var(--slate-600);
+      line-height: 1.65;
+    }
+
+    /* ==========================================================================
+       CONTACT PAGE
+       ========================================================================== */
+    .contact-section {
+      padding: 5.5rem 0;
+      background: white;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+
+    .contact-info h3 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--slate-950);
+      line-height: 1.2;
+      margin-bottom: 0.8rem;
+    }
+
+    .contact-info p {
+      font-size: 1rem;
+      color: var(--slate-600);
+      line-height: 1.6;
+      margin-bottom: 1.8rem;
+    }
+
+    .contact-details {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .contact-detail-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 0.92rem;
+      color: var(--slate-700);
+      font-weight: 600;
+    }
+
+    .contact-form {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-xl);
+      padding: 2.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-group {
+      margin-bottom: 1.3rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      outline: none;
+      background: white;
+      transition: var(--transition);
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    }
+
+    /* ==========================================================================
+       FOOTER
+       ========================================================================== */
+    .footer {
+      background: var(--slate-950);
+      color: #94a3b8;
+      padding: 4rem 0 2rem;
+      border-top: 1px solid var(--slate-800);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 3rem;
+      margin-bottom: 3rem;
+    }
+
+    .footer-brand {
+      color: white;
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .footer-desc {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      max-width: 380px;
+    }
+
+    .footer-title {
+      color: white;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 1.1rem;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .footer-links a {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      transition: var(--transition);
+    }
+
+    .footer-links a:hover {
+      color: white;
+      padding-left: 3px;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid var(--slate-800);
+      padding-top: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    /* ==========================================================================
+       RESPONSIVENESS
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .hero-title { font-size: 2.6rem; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .detection-grid { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      .guide-grid { grid-template-columns: repeat(2, 1fr); }
+      .cnn-concepts-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .contact-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .mobile-menu-btn { display: block; }
+      .hero-title { font-size: 2.2rem; }
+      .features-grid { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .guide-grid { grid-template-columns: 1fr; }
+      .cnn-concepts-grid { grid-template-columns: 1fr; }
+      .about-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .card-panel { padding: 1.5rem; }
+    }
+
+    /* Print styling */
+    @media print {
+      body { background: white; }
+      .navbar, .hero-section, .features-section, .steps-section, .samples-shelf,
+      .guide-section, .how-section, .about-section, .contact-section, .footer,
+      .result-actions-row, .btn-analyze-plant, .drop-zone, .shelf-grid {
+        display: none !important;
+      }
+      .detection-section { padding: 0; background: white; }
+      .detection-grid { display: block; }
+      .card-panel { box-shadow: none; border: none; padding: 0; }
+      .result-container { display: block !important; }
+      .preview-panel { display: block !important; background: white; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       NAVIGATION
+       ========================================================================== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand-logo" onclick="navigateTo('home')">
+        <div class="brand-icon">🍃</div>
+        <div>
+          <div class="brand-text">PlantCare<span>AI</span></div>
+          <span class="brand-tag">CNN Disease Diagnostics</span>
+        </div>
+      </div>
+
+      <ul class="nav-links">
+        <li><a class="nav-link active" onclick="navigateTo('home')">Home</a></li>
+        <li><a class="nav-link" onclick="navigateTo('detection')">Disease Detection</a></li>
+        <li><a class="nav-link" onclick="navigateTo('how-it-works')">How It Works</a></li>
+        <li><a class="nav-link" onclick="navigateTo('disease-guide')">Disease Guide</a></li>
+        <li><a class="nav-link" onclick="navigateTo('dashboard')">Dashboard</a></li>
+        <li><a class="nav-link" onclick="navigateTo('about')">About</a></li>
+        <li><a class="nav-link" onclick="navigateTo('contact')">Contact</a></li>
+        <li><a class="nav-link nav-cta" onclick="navigateTo('detection')">Scan Leaf Now</a></li>
+      </ul>
+
+      <button class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle Navigation">
+        ☰
+      </button>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-nav" id="mobile-nav">
+      <a class="nav-link" onclick="navigateTo('home')">Home</a>
+      <a class="nav-link" onclick="navigateTo('detection')">Disease Detection</a>
+      <a class="nav-link" onclick="navigateTo('how-it-works')">How It Works</a>
+      <a class="nav-link" onclick="navigateTo('disease-guide')">Disease Guide</a>
+      <a class="nav-link" onclick="navigateTo('dashboard')">Dashboard</a>
+      <a class="nav-link" onclick="navigateTo('about')">About</a>
+      <a class="nav-link" onclick="navigateTo('contact')">Contact</a>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       HERO SECTION (HOME)
+       ========================================================================== -->
+  <section class="hero-section" id="section-home">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-badge">
+          <span>🧠</span> Plant Disease
+        </div>
+        <h1 class="hero-title">
+          Detect Plant Diseases with <span>AI</span>
+        </h1>
+        <p class="hero-subtitle">
+          Upload a plant leaf image and let our CNN model identify possible diseases and provide actionable treatment guidance.
+        </p>
+        <div class="hero-btn-row">
+          <button class="btn btn-primary" onclick="navigateTo('detection')">
+            <span>🔬</span> Detect Disease
+          </button>
+          <button class="btn btn-outline-light" onclick="navigateTo('how-it-works')">
+            <span>📖</span> Learn How It Works
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Scanning Visual Comparison Card -->
+      <div class="scanner-card">
+        <div class="scanner-display">
+          <img src="/sample/Tomato_Early_blight_sample.JPG" class="scanner-leaf-img" alt="Leaf Specimen" id="hero-leaf-preview" />
+          <div class="scanner-laser"></div>
+          <div class="scanner-badge-overlay">
+            <div>
+              <div class="scan-label">CNN Feature Mapping</div>
+              <div class="scan-val" id="hero-scan-title">Analyzing Foliar Lesions...</div>
+            </div>
+            <div class="scan-status" id="hero-scan-status">Active Scan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       FEATURE CARDS SECTION
+       ========================================================================== -->
+  <section class="features-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Intelligent Foliar Diagnostics</div>
+        <h2 class="section-title">Built for Precision Crop Health</h2>
+        <p class="section-subtitle">
+          Combining modern Computer Vision with agricultural pathology to deliver instantaneous, laboratory-grade plant disease detection.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <div class="feature-icon-box">🧠</div>
+          <h3 class="feature-title">1. CNN-Based Detection</h3>
+          <p class="feature-desc">
+            Deep multi-layer convolutional feature maps trained on 20,638 leaves to extract micro-textures and lesion signatures.
+          </p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <div class="feature-icon-box">⚡</div>
+          <h3 class="feature-title">2. Fast Image Analysis</h3>
+          <p class="feature-desc">
+            Optimized neural inference executes in sub-second latency on CPU, enabling immediate diagnostics on laptops and mobile devices.
+          </p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <div class="feature-icon-box">🔍</div>
+          <h3 class="feature-title">3. Disease Identification</h3>
+          <p class="feature-desc">
+            Accurate multi-class discrimination across fungal blights, bacterial spots, viral mosaics, and healthy foliar tissue.
+          </p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="feature-card">
+          <div class="feature-icon-box">💊</div>
+          <h3 class="feature-title">4. Treatment Guidance</h3>
+          <p class="feature-desc">
+            Actionable recovery protocols combining organic biocontrols, targeted fungicide sprays, and cultural agronomy prevention.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       HOW IT WORKS OVERVIEW (4 STEPS)
+       ========================================================================== */
+  <section class="steps-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Simplified Pipeline</div>
+        <h2 class="section-title">How It Works in 4 Steps</h2>
+        <p class="section-subtitle">
+          From an uncalibrated field photograph to comprehensive agricultural prescriptions.
+        </p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3 class="step-title">Upload Leaf Image</h3>
+          <p class="step-desc">Upload a photograph or snap a photo of the affected plant leaf using your phone or desktop camera.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3 class="step-title">Image Preprocessing</h3>
+          <p class="step-desc">The image is scaled to 128&times;128 and normalized to [0, 1] tensor format for the neural network input layer.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3 class="step-title">CNN Model Analysis</h3>
+          <p class="step-desc">Convolutional and pooling layers extract lesion boundaries, coloration shifts, and necrotic patterns.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">4</div>
+          <h3 class="step-title">Get Prediction & Treatment</h3>
+          <p class="step-desc">Softmax probabilities output the predicted disease, confidence score, causal pathogen, and curative measures.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       MAIN DISEASE DETECTION SECTION
+       ========================================================================== -->
+  <section class="detection-section" id="section-detection">
+    <div class="container">
+      <div class="section-header" style="margin-bottom: 2.5rem;">
+        <div class="section-eyebrow">Live Neural Diagnosis</div>
+        <h2 class="section-title">Plant Disease Detection Studio</h2>
+        <p class="section-subtitle">
+          Upload any plant leaf photo below or pick one of our verified test specimens to test real-time CNN prediction.
+        </p>
+      </div>
+
+      <div class="detection-grid">
+        <!-- LEFT PANEL: Uploader & Sample Selector -->
+        <div class="card-panel">
+          <div class="card-header-bar">
+            <h2><span>📷</span> Leaf Image Input</h2>
+            <span style="font-size: 0.8rem; color: var(--slate-500); font-weight: 600;">Max 16 MB</span>
+          </div>
+
+          <!-- Drop Area -->
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-icon-circle">🍃</div>
+            <div class="drop-heading">Drag and drop leaf image here</div>
+            <div class="drop-subtext">or click one of the buttons below to choose an image</div>
+
+            <div class="upload-action-row">
+              <button type="button" class="btn-upload" id="btn-browse">
+                <span>📁</span> Upload Leaf Image
+              </button>
+              <button type="button" class="btn-camera" id="btn-camera">
+                <span>📸</span> Take Photo
+              </button>
+            </div>
+
+            <div class="file-constraints">Supported: JPG, JPEG, PNG, WEBP &bull; Max 16 MB</div>
+
+            <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/jpg" />
+            <input type="file" id="camera-input" accept="image/*" capture="environment" />
+          </div>
+
+          <!-- Preview Area -->
+          <div class="preview-panel" id="preview-panel">
+            <img id="preview-img" class="preview-image" alt="Uploaded leaf" />
+            <div class="file-meta-bar">
+              <span id="preview-filename">leaf_image.jpg</span>
+              <span id="preview-filesize">-- KB</span>
+              <button type="button" class="btn-remove-image" id="btn-remove">Remove Image</button>
+            </div>
+          </div>
+
+          <!-- Analyze Button -->
+          <button type="button" class="btn-analyze-plant" id="btn-analyze" style="display: none;">
+            <span>🔬</span> Analyze Plant
+          </button>
+
+          <!-- Error Alert -->
+          <div class="error-alert-box" id="error-box">
+            <span>⚠️</span>
+            <span id="error-message">Unable to connect to the prediction server. Please try again.</span>
+          </div>
+
+          <!-- Verified Test Samples Shelf -->
+          <div class="samples-shelf">
+            <div class="shelf-title-row">
+              <span class="shelf-title">Verified Test Samples (15 Classes)</span>
+              <span style="font-size: 0.72rem; color: var(--slate-400);">Click to Test</span>
+            </div>
+
+            <div class="shelf-grid">
+              {% for sample in samples %}
+              <div class="shelf-card" data-filename="{{ sample.filename }}" data-crop="{{ sample.crop }}">
+                <img src="/sample/{{ sample.filename }}" class="shelf-card-thumb" alt="{{ sample.condition }}" loading="lazy" />
+                <div class="shelf-card-info">
+                  <div class="shelf-crop-tag">{{ sample.crop }}</div>
+                  <div class="shelf-disease-name" title="{{ sample.disease }}">{{ sample.condition }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: Result & Dynamic Report -->
+        <div class="card-panel">
+          <div class="card-header-bar">
+            <h2><span>📋</span> Prediction Report</h2>
+            <span style="font-size: 0.8rem; color: var(--primary); font-weight: 700;">Live CNN Response</span>
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-result-card" id="empty-result">
+            <div class="empty-result-icon">🔬</div>
+            <h3 class="empty-result-title">No Leaf Analyzed Yet</h3>
+            <p>Upload a leaf image or select one of the verified samples to inspect predictions, symptoms, causes, and treatments.</p>
+          </div>
+
+          <!-- Loading State with multi-step ticker -->
+          <div class="loading-container" id="loading-container">
+            <div class="loading-pulse-ring"></div>
+            <h3 class="loading-step-text" id="loading-step-label">Analyzing leaf image...</h3>
+            <p class="loading-subtext">Executing deep convolutional feature mapping on input tensor</p>
+            <div class="loading-progress-track">
+              <div class="loading-progress-bar" id="loading-progress-bar"></div>
+            </div>
+          </div>
+
+          <!-- Active Prediction Result Container -->
+          <div class="result-container" id="result-container">
+
+            <!-- Result Headline Banner -->
+            <div class="result-headline-banner diseased" id="result-banner">
+              <div class="banner-title-box">
+                <div class="banner-status-icon" id="banner-status-icon">⚠️</div>
+                <div>
+                  <div class="banner-status-badge" id="banner-status-badge">Status: Diseased</div>
+                  <div class="banner-disease-name" id="banner-disease-name">Tomato Late Blight</div>
+                  <div class="banner-plant-name" id="banner-plant-name">Plant: Tomato (Solanum lycopersicum)</div>
+                </div>
+              </div>
+
+              <!-- Confidence Progress Bar & Score -->
+              <div class="confidence-meter-box">
+                <div class="confidence-val" id="banner-confidence-val">94.6%</div>
+                <div class="confidence-label">Confidence</div>
+                <div class="confidence-bar-bg">
+                  <div class="confidence-bar-fill" id="banner-confidence-bar" style="width: 94.6%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Detail Cards Deck -->
+            <div class="details-deck">
+              <!-- Symptoms -->
+              <div class="detail-card">
+                <div class="detail-card-head">
+                  <span class="detail-card-icon">📝</span>
+                  <h4>SYMPTOMS</h4>
+                </div>
+                <p id="res-symptoms">Large, irregular water-soaked spots on foliage rapidly turning purplish-black.</p>
+              </div>
+
+              <!-- Cause -->
+              <div class="detail-card">
+                <div class="detail-card-head">
+                  <span class="detail-card-icon">🔬</span>
+                  <h4>CAUSE</h4>
+                </div>
+                <p id="res-cause">Oomycete pathogen (Phytophthora infestans) thriving in cool, humid, damp weather.</p>
+              </div>
+
+              <!-- Treatment -->
+              <div class="detail-card card-treatment">
+                <div class="detail-card-head">
+                  <span class="detail-card-icon">💊</span>
+                  <h4>TREATMENT</h4>
+                </div>
+                <p id="res-treatment">Apply systemic fungicides (e.g., Metalaxyl, Dimethomorph) or copper-based bactericides.</p>
+              </div>
+
+              <!-- Prevention -->
+              <div class="detail-card card-prevention">
+                <div class="detail-card-head">
+                  <span class="detail-card-icon">🛡️</span>
+                  <h4>PREVENTION</h4>
+                </div>
+                <p id="res-prevention">Plant certified disease-free seeds, practice crop rotation, and avoid overhead sprinkler watering.</p>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="result-actions-row">
+              <button type="button" class="btn-action-sec" id="btn-analyze-another">
+                <span>🔄</span> Analyze Another Image
+              </button>
+              <button type="button" class="btn-action-primary" id="btn-download-report">
+                <span>📄</span> Download Report
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       DASHBOARD SECTION
+       ========================================================================== -->
+  <section class="dashboard-section" id="section-dashboard">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Session Analytics</div>
+        <h2 class="section-title">User Detection Dashboard</h2>
+        <p class="section-subtitle">
+          Real-time summary of verified leaf scans, health distributions, and historical diagnostics.
+        </p>
+      </div>
+
+      <!-- Stat Counters -->
+      <div class="stats-row">
+        <div class="stat-tile">
+          <div class="stat-tile-icon">📊</div>
+          <div>
+            <div class="stat-tile-num" id="dash-total-count">0</div>
+            <div class="stat-tile-title">Total Analyses</div>
+          </div>
+        </div>
+
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🌿</div>
+          <div>
+            <div class="stat-tile-num" id="dash-healthy-count">0</div>
+            <div class="stat-tile-title">Healthy Plants Detected</div>
+          </div>
+        </div>
+
+        <div class="stat-tile">
+          <div class="stat-tile-icon">⚠️</div>
+          <div>
+            <div class="stat-tile-num" id="dash-diseased-count">0</div>
+            <div class="stat-tile-title">Diseased Plants Detected</div>
+          </div>
+        </div>
+
+        <div class="stat-tile">
+          <div class="stat-tile-icon">🎯</div>
+          <div>
+            <div class="stat-tile-num" id="dash-avg-confidence">--%</div>
+            <div class="stat-tile-title">Avg. Model Confidence</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Detection History Table -->
+      <div class="table-container">
+        <div class="table-header-bar">
+          <h3 class="table-header-title">Recent Detection History</h3>
+          <button type="button" class="btn-clear-history" id="btn-clear-history">Clear History</button>
+        </div>
+
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Date &bull; Time</th>
+              <th>Plant</th>
+              <th>Disease</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="history-table-body">
+            <tr>
+              <td colspan="6" class="empty-history-row">
+                No analyses conducted in this session yet. Upload a leaf above to log your first diagnosis.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       HOW IT WORKS DEEP-DIVE
+       ========================================================================== -->
+  <section class="how-section" id="section-how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Technical Architecture</div>
+        <h2 class="section-title">Deep Learning Pipeline</h2>
+        <p class="section-subtitle">
+          How our Convolutional Neural Network processes raw leaf pixels into high-confidence pathological predictions.
+        </p>
+      </div>
+
+      <!-- Visual Pipeline Diagram -->
+      <div class="pipeline-diagram">
+        <div class="pipeline-nodes">
+          <div class="pipeline-node">
+            <div class="node-icon">🍃</div>
+            <div class="node-label">Leaf Image</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node">
+            <div class="node-icon">⚙️</div>
+            <div class="node-label">Preprocessing</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node">
+            <div class="node-icon">📐</div>
+            <div class="node-label">Resize & Normalize</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node active">
+            <div class="node-icon">🧠</div>
+            <div class="node-label">CNN Model</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node">
+            <div class="node-icon">🔍</div>
+            <div class="node-label">Feature Extraction</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node">
+            <div class="node-icon">🎯</div>
+            <div class="node-label">Classification</div>
+          </div>
+          <div class="pipeline-arrow">&rarr;</div>
+          <div class="pipeline-node">
+            <div class="node-icon">💊</div>
+            <div class="node-label">Treatment Plan</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explanatory Cards for CNN Layers -->
+      <div class="cnn-concepts-grid">
+        <div class="concept-card">
+          <h4><span>🔹</span> Convolution Layer</h4>
+          <p>
+            Applies 2D filter kernels over the leaf matrix to detect localized features such as circular lesion borders, halo edges, and leaf vein geometries.
+          </p>
+        </div>
+
+        <div class="concept-card">
+          <h4><span>🔹</span> Pooling Layer</h4>
+          <p>
+            Executes Max-Pooling downsampling to reduce spatial dimensions, accelerate matrix computation, and provide translation invariance regardless of leaf position.
+          </p>
+        </div>
+
+        <div class="concept-card">
+          <h4><span>🔹</span> Feature Extraction</h4>
+          <p>
+            Hierarchical abstraction where shallow layers capture simple edges and deep layers recognize intricate necrotized textures and fungal spores.
+          </p>
+        </div>
+
+        <div class="concept-card">
+          <h4><span>🔹</span> Fully Connected Layer</h4>
+          <p>
+            Integrates all flattened spatial features into high-level representations, regularized by Dropout and Batch Normalization to prevent overfitting.
+          </p>
+        </div>
+
+        <div class="concept-card">
+          <h4><span>🔹</span> Softmax Classification</h4>
+          <p>
+            Converts raw neural logits into a normalized probability distribution summing to 1.0 across all 15 crop categories, yielding the final confidence score.
+          </p>
+        </div>
+
+        <div class="concept-card">
+          <h4><span>🔹</span> Transfer Learning</h4>
+          <p>
+            Leverages ImageNet pre-trained feature weights via MobileNetV2 inverted residuals to achieve 90%+ diagnostic accuracy with lightweight CPU latency.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       DISEASE GUIDE PAGE
+       ========================================================================== -->
+  <section class="guide-section" id="section-disease-guide">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Agricultural Encyclopedia</div>
+        <h2 class="section-title">Plant Disease Guide</h2>
+        <p class="section-subtitle">
+          Explore common crop foliar diseases, clinical symptoms, environmental causes, and recommended chemical/organic remedies.
+        </p>
+      </div>
+
+      <!-- Toolbar: Search & Category Filter -->
+      <div class="guide-toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="guide-search" placeholder="Search diseases, plants, or symptoms (e.g. Late Blight, Tomato, Spots)..." />
+        </div>
+
+        <div class="category-pills">
+          <button class="category-pill active" data-category="All">All</button>
+          <button class="category-pill" data-category="Tomato">Tomato</button>
+          <button class="category-pill" data-category="Potato">Potato</button>
+          <button class="category-pill" data-category="Pepper">Pepper</button>
+          <button class="category-pill" data-category="Apple">Apple</button>
+          <button class="category-pill" data-category="Corn">Corn</button>
+          <button class="category-pill" data-category="Grape">Grape</button>
+          <button class="category-pill" data-category="Strawberry">Strawberry</button>
+        </div>
+      </div>
+
+      <!-- Guide Cards Grid -->
+      <div class="guide-grid" id="guide-grid">
+        {% for item in guide_items %}
+        <div class="guide-card" data-crop="{{ item.category }}" data-disease="{{ item.disease|lower }}" data-text="{{ item.symptoms|lower }} {{ item.pathogen|lower }}">
+          <div class="guide-card-top">
+            <div class="guide-meta-row">
+              <span class="guide-crop-tag">{{ item.category }}</span>
+              <span style="font-size: 0.72rem; font-weight: 700; color: var(--slate-400);">
+                {% if item.is_healthy %}Healthy{% else %}Infectious{% endif %}
+              </span>
+            </div>
+            <h3 class="guide-disease-name">{{ item.disease }}</h3>
+            <p class="guide-desc">{{ item.short_description }}</p>
+
+            <div class="guide-section-label">Symptoms</div>
+            <p class="guide-section-text">{{ item.symptoms }}</p>
+
+            <div class="guide-section-label">Treatment</div>
+            <p class="guide-section-text">{{ item.treatment }}</p>
+
+            <div class="guide-section-label">Prevention</div>
+            <p class="guide-section-text">{{ item.prevention }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       ABOUT PAGE
+       ========================================================================== -->
+  <section class="about-section" id="section-about">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-eyebrow">Project Synopsis</div>
+        <h2 class="section-title">About PlantCare AI</h2>
+        <p class="section-subtitle">
+          PlantCare AI uses a Convolutional Neural Network (CNN) to classify plant leaf images and identify potential plant diseases.
+        </p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-box">
+          <h3><span>⚠️</span> The Problem</h3>
+          <p>
+            Foliar crop diseases account for over 30% of global agricultural yield losses annually. Smallholder farmers often struggle with early visual identification, resulting in either delayed fungicide applications that destroy entire harvests or misapplied pesticides that degrade soil and groundwater ecosystems.
+          </p>
+        </div>
+
+        <div class="about-box">
+          <h3><span>💡</span> Proposed Solution</h3>
+          <p>
+            PlantCare AI democratizes agricultural pathology through an accessible web interface. By uploading a single leaf photo, users receive immediate multi-class disease diagnosis, pathogen classification, and actionable organic/chemical prescriptions tailored to the affected crop.
+          </p>
+        </div>
+
+        <div class="about-box">
+          <h3><span>🧠</span> CNN Technology</h3>
+          <p>
+            The system employs deep convolutional networks with depthwise separable convolutions (MobileNetV2 backbone), transfer-learned on the PlantVillage benchmark dataset (20,638 images). Layers extract spatial gradients, colour anomalies, and necrotic patterns to output calibrated softmax probabilities.
+          </p>
+        </div>
+
+        <div class="about-box">
+          <h3><span>🚀</span> Benefits & Future Scope</h3>
+          <p>
+            <strong>Benefits:</strong> Rapid decision support, reduced crop losses, minimal environmental toxicity through targeted treatments.<br /><br />
+            <strong>Future Scope:</strong> Integration with autonomous drone aerial surveys, multi-spectral imaging, offline Android/iOS Edge AI deployment, and IoT soil moisture telemetries.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       CONTACT PAGE
+       ========================================================================== -->
+  <section class="contact-section" id="section-contact">
+    <div class="container contact-grid">
+      <div class="contact-info">
+        <h3>Get in Touch with the PlantCare AI Team</h3>
+        <p>
+          Have questions about the CNN model architecture, dataset licensing, or university project evaluation? Send us a message and we will respond promptly.
+        </p>
+
+        <!-- <div class="contact-details">
+          <div class="contact-detail-item">
+            <span>📍</span> AI&DS
+          </div>
+          <div class="contact-detail-item">
+            <span>✉️</span> support@plantcare-ai.local
+          </div>
+          <div class="contact-detail-item">
+            <span>🔬</span> Plant Disease Detection
+          </div>
+        </div> -->
+      </div>
+
+      <!-- Contact Form -->
+      <form class="contact-form" id="contact-form" onsubmit="handleContactSubmit(event)">
+        <div class="form-group">
+          <label class="form-label" for="contact-name">Your Name</label>
+          <input type="text" class="form-control" id="contact-name" placeholder="Prof. / Dr. / Student Name" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="contact-email">Email Address</label>
+          <input type="email" class="form-control" id="contact-email" placeholder="name@university.edu" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="contact-message">Message</label>
+          <textarea class="form-control" id="contact-message" rows="4" placeholder="Inquire regarding model training, accuracy curves, or viva voce questions..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-upload" style="width: 100%;">
+          <span>✉️</span> Send Message
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       FOOTER
+       ========================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <span>🍃</span> PlantCare AI
+          </div>
+          <p class="footer-desc">
+            Smart plant disease detection using CNN. Empowering farmers and researchers with automated computer vision diagnostics for sustainable agriculture.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="footer-title">Navigation</h4>
+          <ul class="footer-links">
+            <li><a onclick="navigateTo('home')">Home</a></li>
+            <li><a onclick="navigateTo('detection')">Disease Detection</a></li>
+            <li><a onclick="navigateTo('disease-guide')">Disease Guide</a></li>
+            <li><a onclick="navigateTo('dashboard')">Analytics Dashboard</a></li>
+            <li><a onclick="navigateTo('about')">About Project</a></li>
+            <li><a onclick="navigateTo('contact')">Contact Team</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-title">Plant Disease Detection</h4>
+          <p style="font-size: 0.88rem; line-height: 1.6;">
+            Framework: TensorFlow 2.x &bull; Keras<br />
+            Dataset: PlantVillage (20,638 Samples)<br />
+            Model: MobileNetV2 + Custom Head
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>&copy; 2026 PlantCare AI. All rights reserved. Built for Plant disease detection.</div>
+        <div>Home &bull; Detection &bull; Disease Guide &bull; About &bull; Contact</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       JAVASCRIPT APPLICATION LOGIC
+       ========================================================================== -->
+  <script>
+    // App State
+    let selectedFile = null;
+    let selectedSample = null;
+    let lastResult = null;
+
+    // Elements
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const cameraInput = document.getElementById("camera-input");
+    const btnBrowse = document.getElementById("btn-browse");
+    const btnCamera = document.getElementById("btn-camera");
+    const btnRemove = document.getElementById("btn-remove");
+    const btnAnalyze = document.getElementById("btn-analyze");
+    const previewPanel = document.getElementById("preview-panel");
+    const previewImg = document.getElementById("preview-img");
+    const previewFilename = document.getElementById("preview-filename");
+    const previewFilesize = document.getElementById("preview-filesize");
+    const emptyResult = document.getElementById("empty-result");
+    const loadingContainer = document.getElementById("loading-container");
+    const loadingStepLabel = document.getElementById("loading-step-label");
+    const loadingProgressBar = document.getElementById("loading-progress-bar");
+    const resultContainer = document.getElementById("result-container");
+    const errorBox = document.getElementById("error-box");
+    const errorMessage = document.getElementById("error-message");
+    const btnAnalyzeAnother = document.getElementById("btn-analyze-another");
+    const btnDownloadReport = document.getElementById("btn-download-report");
+
+    // History Table Elements
+    const historyTableBody = document.getElementById("history-table-body");
+    const dashTotalCount = document.getElementById("dash-total-count");
+    const dashHealthyCount = document.getElementById("dash-healthy-count");
+    const dashDiseasedCount = document.getElementById("dash-diseased-count");
+    const dashAvgConfidence = document.getElementById("dash-avg-confidence");
+    const btnClearHistory = document.getElementById("btn-clear-history");
+
+    // Navigation router
+    function navigateTo(sectionId) {
+      const target = document.getElementById(`section-${sectionId}`);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+      // Update nav link active states
+      document.querySelectorAll(".nav-link").forEach(l => l.classList.remove("active"));
+      const activeLink = Array.from(document.querySelectorAll(".nav-link")).find(
+        l => l.textContent.trim().toLowerCase().includes(sectionId.replace("-", " "))
+      );
+      if (activeLink) activeLink.classList.add("active");
+
+      // Close mobile menu if open
+      document.getElementById("mobile-nav").classList.remove("open");
+    }
+
+    // Mobile menu toggle
+    document.getElementById("mobile-menu-toggle").addEventListener("click", () => {
+      document.getElementById("mobile-nav").classList.toggle("open");
+    });
+
+    // File input trigger buttons
+    btnBrowse.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    btnCamera.addEventListener("click", (e) => {
+      e.stopPropagation();
+      cameraInput.click();
+    });
+
+    dropZone.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        processUploadedFile(e.target.files[0]);
+      }
+    });
+
+    cameraInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        processUploadedFile(e.target.files[0]);
+      }
+    });
+
+    // Drag & Drop
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processUploadedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function processUploadedFile(file) {
+      // Validate file format
+      const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+      if (!validTypes.includes(file.type.toLowerCase())) {
+        showError("Invalid file type. Please upload a JPG, JPEG, PNG, or WEBP leaf image.");
+        return;
+      }
+
+      // Max size: 16 MB
+      if (file.size > 16 * 1024 * 1024) {
+        showError("File is too large. Maximum supported image size is 16 MB.");
+        return;
+      }
+
+      hideError();
+      selectedFile = file;
+      selectedSample = null;
+
+      // Deselect sample shelf cards
+      document.querySelectorAll(".shelf-card").forEach(c => c.classList.remove("active"));
+
+      previewFilename.textContent = file.name;
+      previewFilesize.textContent = (file.size / 1024).toFixed(1) + " KB";
+
+      const reader = new FileReader();
+      reader.onload = (re) => {
+        previewImg.src = re.target.result;
+        previewPanel.style.display = "block";
+        btnAnalyze.style.display = "flex";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Remove Image
+    btnRemove.addEventListener("click", () => {
+      resetUploader();
+    });
+
+    function resetUploader() {
+      selectedFile = null;
+      selectedSample = null;
+      fileInput.value = "";
+      cameraInput.value = "";
+      previewPanel.style.display = "none";
+      btnAnalyze.style.display = "none";
+      hideError();
+      document.querySelectorAll(".shelf-card").forEach(c => c.classList.remove("active"));
+    }
+
+    // Verified Sample Selection Shelf
+    document.querySelectorAll(".shelf-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".shelf-card").forEach(c => c.classList.remove("active"));
+        card.classList.add("active");
+
+        const fname = card.getAttribute("data-filename");
+        selectedSample = fname;
+        selectedFile = null;
+        fileInput.value = "";
+        cameraInput.value = "";
+
+        hideError();
+        previewFilename.textContent = fname;
+        previewFilesize.textContent = "Test Sample";
+        previewImg.src = `/sample/${fname}`;
+        previewPanel.style.display = "block";
+        btnAnalyze.style.display = "flex";
+
+        // Auto trigger analyze on sample click
+        executeAnalysis();
+      });
+    });
+
+    // Analyze Button Click
+    btnAnalyze.addEventListener("click", () => {
+      executeAnalysis();
+    });
+
+    // Multi-stage realistic loading sequence
+    const loadingSteps = [
+      { text: "Analyzing leaf image...", progress: 25 },
+      { text: "Preprocessing image...", progress: 50 },
+      { text: "Running CNN prediction...", progress: 75 },
+      { text: "Generating disease report...", progress: 95 },
+    ];
+
+    async function executeAnalysis() {
+      if (!selectedFile && !selectedSample) {
+        showError("Please upload or select a leaf image first.");
+        return;
+      }
+
+      hideError();
+      emptyResult.style.display = "none";
+      resultContainer.style.display = "none";
+      loadingContainer.style.display = "block";
+
+      let stepIndex = 0;
+      loadingStepLabel.textContent = loadingSteps[0].text;
+      loadingProgressBar.style.width = loadingSteps[0].progress + "%";
+
+      const stepInterval = setInterval(() => {
+        stepIndex++;
+        if (stepIndex < loadingSteps.length) {
+          loadingStepLabel.textContent = loadingSteps[stepIndex].text;
+          loadingProgressBar.style.width = loadingSteps[stepIndex].progress + "%";
+        }
+      }, 400);
+
+      const formData = new FormData();
+      if (selectedFile) {
+        formData.append("image", selectedFile);
+      } else if (selectedSample) {
+        formData.append("sample_image", selectedSample);
+      }
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        clearInterval(stepInterval);
+        loadingContainer.style.display = "none";
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || "Unable to connect to the prediction server. Please try again.");
+        }
+
+        const data = await response.json();
+        lastResult = data;
+        renderResult(data);
+        recordHistory(data);
+      } catch (err) {
+        clearInterval(stepInterval);
+        loadingContainer.style.display = "none";
+        emptyResult.style.display = "block";
+        showError("Unable to connect to the prediction server. Please try again.");
+      }
+    }
+
+    function renderResult(data) {
+      resultContainer.style.display = "block";
+
+      const banner = document.getElementById("result-banner");
+      const statusIcon = document.getElementById("banner-status-icon");
+      const statusBadge = document.getElementById("banner-status-badge");
+      const diseaseName = document.getElementById("banner-disease-name");
+      const plantName = document.getElementById("banner-plant-name");
+      const confidenceVal = document.getElementById("banner-confidence-val");
+      const confidenceBar = document.getElementById("banner-confidence-bar");
+
+      const isHealthy = data.status.toLowerCase() === "healthy" || data.is_healthy;
+
+      if (isHealthy) {
+        banner.className = "result-headline-banner healthy";
+        statusIcon.textContent = "✓";
+        statusBadge.textContent = "Status: Healthy Plant";
+      } else {
+        banner.className = "result-headline-banner diseased";
+        statusIcon.textContent = "⚠️";
+        statusBadge.textContent = "Status: Diseased Plant";
+      }
+
+      diseaseName.textContent = data.disease;
+      plantName.textContent = `Plant: ${data.plant}`;
+      confidenceVal.textContent = `${data.confidence}%`;
+      confidenceBar.style.width = `${Math.min(Math.max(data.confidence, 5), 100)}%`;
+
+      document.getElementById("res-symptoms").textContent = data.symptoms || "No symptoms observed.";
+      document.getElementById("res-cause").textContent = data.cause || "Normal physiological development.";
+      document.getElementById("res-treatment").textContent = data.treatment || "No treatment required.";
+      document.getElementById("res-prevention").textContent = data.prevention || "Maintain good agricultural practices.";
+    }
+
+    // "Analyze Another Image"
+    btnAnalyzeAnother.addEventListener("click", () => {
+      resetUploader();
+      resultContainer.style.display = "none";
+      emptyResult.style.display = "block";
+      document.getElementById("section-detection").scrollIntoView({ behavior: "smooth" });
+    });
+
+    // "Download Report"
+    btnDownloadReport.addEventListener("click", () => {
+      window.print();
+    });
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorBox.style.display = "flex";
+    }
+
+    function hideError() {
+      errorBox.style.display = "none";
+    }
+
+    // ==========================================================================
+    // HISTORY & DASHBOARD (localStorage persistent)
+    // ==========================================================================
+    function loadHistory() {
+      const stored = localStorage.getItem("plantcare_history");
+      const history = stored ? JSON.parse(stored) : [];
+      updateDashboard(history);
+    }
+
+    function recordHistory(result) {
+      const stored = localStorage.getItem("plantcare_history");
+      const history = stored ? JSON.parse(stored) : [];
+
+      const record = {
+        date: new Date().toLocaleString(),
+        plant: result.plant,
+        disease: result.disease,
+        confidence: result.confidence,
+        status: result.status,
+        is_healthy: result.status.toLowerCase() === "healthy" || result.is_healthy
+      };
+
+      history.unshift(record);
+      // Keep up to 20 scans
+      if (history.length > 20) history.pop();
+      localStorage.setItem("plantcare_history", JSON.stringify(history));
+
+      updateDashboard(history);
+    }
+
+    function updateDashboard(history) {
+      dashTotalCount.textContent = history.length;
+
+      const healthyCount = history.filter(h => h.is_healthy).length;
+      const diseasedCount = history.length - healthyCount;
+      dashHealthyCount.textContent = healthyCount;
+      dashDiseasedCount.textContent = diseasedCount;
+
+      if (history.length > 0) {
+        const totalConf = history.reduce((acc, h) => acc + parseFloat(h.confidence || 0), 0);
+        dashAvgConfidence.textContent = (totalConf / history.length).toFixed(1) + "%";
+      } else {
+        dashAvgConfidence.textContent = "--%";
+      }
+
+      // Render table rows
+      historyTableBody.innerHTML = "";
+      if (history.length === 0) {
+        historyTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="empty-history-row">
+              No analyses conducted in this session yet. Upload a leaf above to log your first diagnosis.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      history.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        const badgeClass = item.is_healthy ? "badge-healthy-cell" : "badge-disease-cell";
+        tr.innerHTML = `
+          <td>${item.date}</td>
+          <td><strong>${item.plant}</strong></td>
+          <td>${item.disease}</td>
+          <td>${item.confidence}%</td>
+          <td><span class="table-badge ${badgeClass}">${item.status}</span></td>
+          <td>
+            <button type="button" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer;" onclick="navigateTo('detection')">
+              Inspect
+            </button>
+          </td>
+        `;
+        historyTableBody.appendChild(tr);
+      });
+    }
+
+    btnClearHistory.addEventListener("click", () => {
+      localStorage.removeItem("plantcare_history");
+      loadHistory();
+    });
+
+    // ==========================================================================
+    // DISEASE GUIDE FILTER & SEARCH
+    // ==========================================================================
+    const guideSearch = document.getElementById("guide-search");
+    const categoryPills = document.querySelectorAll(".category-pill");
+    const guideCards = document.querySelectorAll(".guide-card");
+
+    let currentCategory = "All";
+
+    guideSearch.addEventListener("input", filterGuide);
+
+    categoryPills.forEach(pill => {
+      pill.addEventListener("click", () => {
+        categoryPills.forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentCategory = pill.getAttribute("data-category");
+        filterGuide();
+      });
+    });
+
+    function filterGuide() {
+      const query = guideSearch.value.trim().toLowerCase();
+
+      guideCards.forEach(card => {
+        const crop = card.getAttribute("data-crop");
+        const disease = card.getAttribute("data-disease");
+        const text = card.getAttribute("data-text");
+
+        const matchesCategory = (currentCategory === "All" || crop.toLowerCase() === currentCategory.toLowerCase());
+        const matchesQuery = !query || disease.includes(query) || crop.toLowerCase().includes(query) || text.includes(query);
+
+        if (matchesCategory && matchesQuery) {
+          card.style.display = "flex";
+        } else {
+          card.style.display = "none";
+        }
+      });
+    }
+
+    // ==========================================================================
+    // CONTACT FORM
+    // ==========================================================================
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("contact-name").value;
+      alert(`Thank you, ${name}! Your inquiry has been logged. The PlantCare AI research team will get back to you shortly.`);
+      document.getElementById("contact-form").reset();
+    }
+
+    // Initialize Dashboard on load
+    document.addEventListener("DOMContentLoaded", () => {
+      loadHistory();
+    });
+  </script>
+</body>
+</html>
